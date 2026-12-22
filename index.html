@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="100% 纯代码实时物理化学元素沙盒游戏：24种元素连锁反应、链式核爆、黑洞吞噬、高压导电、生态森林、子弹时间与一键神迹场景。" />
+  <meta property="og:title" content="创世炼金沙盒 · 元素宇宙" />
+  <meta property="og:description" content="超级解压又上头的物理化学沙盒游戏！引爆连锁C4、触发核反应堆熔毁、召唤黑洞吞噬星海、创造无限烟花城。" />
+  <meta name="theme-color" content="#070a14" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23080d1a'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%23fb923c' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='9' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='18' r='5' fill='%234ade80'/%3E%3C/svg%3E" />
+  <title>创世炼金沙盒 · 元素宇宙</title>
+  <style>
+    :root {
+      --bg: #070a14;
+      --panel: rgba(12, 17, 30, 0.86);
+      --panel-border: rgba(255, 255, 255, 0.11);
+      --text: #eef2ff;
+      --dim: #8b9bb8;
+      --accent: #38bdf8;
+      --warm: #fb923c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* 顶部栏：标题 + 预设神迹 + 物理法则开关 */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
+      backdrop-filter: blur(14px);
+      z-index: 20;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #fb923c, #ec4899 55%, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-size: 16px;
+      box-shadow: 0 0 16px rgba(251, 146, 60, 0.45);
+    }
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      background: linear-gradient(90deg, #fff, #93c5fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--dim);
+      margin-left: 4px;
+    }
+
+    .top-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      background: rgba(255, 255, 255, 0.055);
+      color: var(--text);
+      font-size: 12px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+    }
+    .pill-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: #38bdf8;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+    .pill-btn.danger {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+    .pill-btn.danger:hover {
+      background: rgba(239, 68, 68, 0.34);
+    }
+    .pill-btn.preset-btn {
+      background: rgba(251, 146, 60, 0.12);
+      border-color: rgba(251, 146, 60, 0.35);
+    }
+    .pill-btn.preset-btn:hover {
+      background: rgba(251, 146, 60, 0.28);
+    }
+
+    /* 主画布舞台区 */
+    .stage-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at 50% 35%, #0e162b 0%, #050811 70%, #020308 100%);
+      overflow: hidden;
+      padding: 8px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: calc((100vh - 180px) * 16 / 9);
+      max-height: calc((100vw - 16px) * 9 / 16);
+      aspect-ratio: 16 / 9;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 16px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(56, 189, 248, 0.08);
+      background: #040710;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      touch-action: none;
+    }
+
+    #glow-canvas {
+      pointer-events: none;
+      mix-blend-mode: screen;
+      filter: blur(7px) saturate(1.45);
+      opacity: 0.88;
+      image-rendering: auto;
+    }
+
+    #fx-canvas {
+      pointer-events: none;
+      image-rendering: auto;
+    }
+
+    /* 舞台左上悬浮实时情报 */
+    .stage-hud {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 8;
+      flex-wrap: wrap;
+    }
+    .hud-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(5, 9, 18, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 11px;
+      color: #cbd5e1;
+      backdrop-filter: blur(6px);
+      font-variant-numeric: tabular-nums;
+    }
+    .hud-chip b {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    /* 舞台右上悬停元素探针 */
+    .probe-chip {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(5, 9, 18, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11.5px;
+      color: #e2e8f0;
+      pointer-events: none;
+      z-index: 8;
+      backdrop-filter: blur(6px);
+    }
+
+    /* 底部炼金元素控制台 */
+    .palette-dock {
+      background: var(--panel);
+      border-top: 1px solid var(--panel-border);
+      padding: 8px 12px 10px;
+      backdrop-filter: blur(16px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .brush-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--dim);
+    }
+    .brush-bar input[type="range"] {
+      width: 110px;
+      accent-color: #38bdf8;
+      cursor: pointer;
+    }
+
+    .cat-tabs {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+    .cat-tab {
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--dim);
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .cat-tab.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    .elements-grid {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,0.2) transparent;
+    }
+
+    .el-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.045);
+      color: var(--text);
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      font-family: inherit;
+      position: relative;
+    }
+    .el-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: translateY(-1px);
+    }
+    .el-btn.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: var(--el-col, #38bdf8);
+      box-shadow: 0 0 14px color-mix(in srgb, var(--el-col, #38bdf8) 45%, transparent);
+    }
+    .el-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      background: var(--el-col);
+      box-shadow: 0 0 8px var(--el-col);
+      flex-shrink: 0;
+    }
+
+    .el-tip {
+      font-size: 11.5px;
+      color: #93c5fd;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #toast {
+      position: absolute;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(10, 16, 32, 0.9);
+      border: 1px solid #38bdf8;
+      color: #fff;
+      font-size: 12px;
+      box-shadow: 0 8px 26px rgba(0, 0, 0, 0.65);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      max-width: 92%;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 820px) {
+      .brand-sub { display: none; }
+      .topbar { padding: 6px 8px; gap: 6px; }
+      .pill-btn { padding: 4px 8px; font-size: 11px; }
+      .palette-dock { padding: 6px 8px 8px; }
+      .el-tip { display: none; }
+      .canvas-box {
+        max-width: 100%;
+        max-height: 100%;
+        width: 100%;
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo">⚛</div>
+        <div>
+          <span class="brand-title">创世炼金沙盒</span>
+          <span class="brand-sub">物理化学元素宇宙</span>
+        </div>
+      </div>
+
+      <div class="top-group" id="preset-bar">
+        <button class="pill-btn preset-btn" data-scene="volcano">🌋 火山海岛</button>
+        <button class="pill-btn preset-btn" data-scene="factory">⚡ 链式爆破厂</button>
+        <button class="pill-btn preset-btn" data-scene="reactor">☢️ 核能反应堆</button>
+        <button class="pill-btn preset-btn" data-scene="blackhole">🕳️ 黑洞星河</button>
+        <button class="pill-btn preset-btn" data-scene="fireworks">🎆 无限烟花城</button>
+      </div>
+
+      <div class="top-group">
+        <button class="pill-btn" id="btn-meteor" title="召唤一颗燃烧陨石砸穿世界">☄️ 陨石天降</button>
+        <button class="pill-btn" id="btn-gravity" title="切换正常/零重力/反转重力">🌍 正常重力</button>
+        <button class="pill-btn" id="btn-pause" title="空格键暂停：可先布置陷阱再一键引爆！">⏸ 暂停</button>
+        <button class="pill-btn" id="btn-sound">🔇 音效</button>
+        <button class="pill-btn" id="btn-share">🔗 分享</button>
+        <button class="pill-btn danger" id="btn-clear">🗑 清空</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <div class="canvas-box" id="canvas-box">
+        <canvas id="main-canvas"></canvas>
+        <canvas id="glow-canvas"></canvas>
+        <canvas id="fx-canvas"></canvas>
+
+        <div class="stage-hud">
+          <div class="hud-chip">活跃粒子 <b id="stat-cells">0</b></div>
+          <div class="hud-chip">爆炸飞溅 <b id="stat-sparks">0</b></div>
+          <div class="hud-chip"><b id="stat-fps">60</b> FPS</div>
+        </div>
+        <div class="probe-chip" id="probe-chip">左键涂抹 · 右键擦除 · 滚轮调大小</div>
+        <div id="toast"></div>
+      </div>
+    </main>
+
+    <section class="palette-dock">
+      <div class="controls-row">
+        <div class="cat-tabs" id="cat-tabs">
+          <button class="cat-tab active" data-cat="all">全部元素 (24)</button>
+          <button class="cat-tab" data-cat="build">🧱 建材与流体</button>
+          <button class="cat-tab" data-cat="boom">💥 爆破与灾害</button>
+          <button class="cat-tab" data-cat="life">🌿 生态与魔法</button>
+          <button class="cat-tab" data-cat="god">⚡ 神明武器</button>
+        </div>
+
+        <div class="el-tip" id="el-tip">✨ 选中元素提示</div>
+
+        <div class="brush-bar">
+          <span>笔刷 <b id="brush-val">5</b></span>
+          <input type="range" id="brush-slider" min="1" max="22" value="5" />
+        </div>
+      </div>
+
+      <div class="elements-grid" id="elements-grid"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ================= 物理网格常量（16:9 黄金比例） =================
+      const W = 320;
+      const H = 180;
+      const SIZE = W * H;
+
+      const mainCanvas = document.getElementById('main-canvas');
+      const glowCanvas = document.getElementById('glow-canvas');
+      const fxCanvas   = document.getElementById('fx-canvas');
+      const canvasBox  = document.getElementById('canvas-box');
+
+      mainCanvas.width = W;
+      mainCanvas.height = H;
+      glowCanvas.width = W;
+      glowCanvas.height = H;
+      fxCanvas.width = W * 2;
+      fxCanvas.height = H * 2;
+
+      const mainCtx = mainCanvas.getContext('2d', { alpha: false });
+      const glowCtx = glowCanvas.getContext('2d', { alpha: true });
+      const fxCtx   = fxCanvas.getContext('2d', { alpha: true });
+
+      const mainImg = mainCtx.createImageData(W, H);
+      const mainBuf32 = new Uint32Array(mainImg.data.buffer);
+      const glowImg = glowCtx.createImageData(W, H);
+      const glowBuf32 = new Uint32Array(glowImg.data.buffer);
+
+      // 小端 ABGR 颜色打包
+      function packABGR(r, g, b, a = 255) {
+        return ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
+      }
+
+      // ================= 元素枚举与属性表 =================
+      const E = {
+        EMPTY: 0,
+        SAND: 1,
+        WATER: 2,
+        STONE: 3,
+        WOOD: 4,
+        FIRE: 5,
+        LAVA: 6,
+        OIL: 7,
+        GUNPOWDER: 8,
+        C4: 9,
+        ACID: 10,
+        PLANT: 11,
+        STEAM: 12,
+        SMOKE: 13,
+        ICE: 14,
+        LN2: 15,      // 液氮
+        METAL: 16,    // 导电钢铁
+        SPARK: 17,    // 闪电/高压电
+        GLASS: 18,
+        URANIUM: 19,  // 铀核燃料
+        FIREWORK: 20, // 烟花弹
+        CLONER: 21,   // 克隆源
+        BLACKHOLE: 22,// 吞噬黑洞
+        VIRUS: 23,    // 紫色腐化病毒
+        SLIME: 24,    // 发光生态史莱姆
+        LASER: 25,    // 聚能激光源（工具）
+        VORTEX: 26    // 飓风漩涡（工具）
+      };
+
+      const ELEMENTS = [
+        { id: E.SAND,      name: '流沙',     cat: 'build', col: '#eab308', rgb: [232, 186, 86],  glow: false, tip: '遇岩浆或闪电高温可熔炼成晶莹玻璃！' },
+        { id: E.WATER,     name: '清水',     cat: 'build', col: '#38bdf8', rgb: [42, 152, 245],  glow: false, tip: '灭火、灌溉植物疯长、遇岩浆爆出黑曜石与滚烫蒸汽！' },
+        { id: E.STONE,     name: '花岗岩',   cat: 'build', col: '#94a3b8', rgb: [124, 134, 150], glow: false, tip: '坚固防爆墙体，可筑坝建城，遇超高温核爆会熔化。' },
+        { id: E.WOOD,      name: '橡木',     cat: 'build', col: '#a16207', rgb: [148, 92, 46],   glow: false, tip: '可搭建木桥与房屋，遇火剧烈燃烧并化为余烬。' },
+        { id: E.METAL,     name: '导电钢',   cat: 'build', col: '#cbd5e1', rgb: [165, 180, 198], glow: false, tip: '超强装甲且完美导电！可用它布设电路远程引爆 C4。' },
+        { id: E.GLASS,     name: '水晶玻璃', cat: 'build', col: '#a5f3fc', rgb: [155, 226, 244], glow: false, tip: '耐强酸腐蚀！适合打造反应堆观察窗与强酸容器。' },
+        { id: E.OIL,       name: '原油',     cat: 'build', col: '#78350f', rgb: [92, 56, 36],    glow: false, tip: '比水轻会浮在水面！一点火星就能点燃整片火海！' },
+        { id: E.ICE,       name: '坚冰',     cat: 'build', col: '#bae6fd', rgb: [162, 224, 255], glow: false, tip: '遇热融化成水，可用来给核反应堆降温。' },
+        { id: E.LN2,       name: '极寒液氮', cat: 'build', col: '#67e8f9', rgb: [110, 235, 255], glow: true,  tip: '零下196°C！瞬间冰封水流、冷却岩浆、熄灭核火！' },
+
+        { id: E.FIRE,      name: '烈焰',     cat: 'boom',  col: '#fb923c', rgb: [255, 135, 36],  glow: true,  tip: '向上升腾点燃木材、油海、森林、火药与烟花！' },
+        { id: E.LAVA,      name: '地核岩浆', cat: 'boom',  col: '#f97316', rgb: [255, 78, 18],   glow: true,  tip: '炽热熔融流体，熔化万物，遇水瞬间炸出滚滚蒸汽！' },
+        { id: E.GUNPOWDER, name: '黑火药',   cat: 'boom',  col: '#64748b', rgb: [74, 78, 88],    glow: false, tip: '像沙子一样堆积，遇火星瞬间连环猛烈爆炸！' },
+        { id: E.C4,        name: 'C4烈性炸药',cat:'boom',  col: '#ef4444', rgb: [224, 52, 62],   glow: false, tip: '可塑建筑炸药！遇电/火产生超巨型冲击波炸飞万物！' },
+        { id: E.URANIUM,   name: '铀核燃料', cat: 'boom',  col: '#4ade80', rgb: [74, 245, 112],  glow: true,  tip: '散发辐射中子！过热、通电或受冲击将触发超级链式核爆！' },
+        { id: E.ACID,      name: '强酸',     cat: 'boom',  col: '#a3e635', rgb: [158, 248, 42],  glow: true,  tip: '剧烈腐蚀几乎所有金属岩石与生命（仅玻璃与黑洞免疫）！' },
+        { id: E.FIREWORK,  name: '绚丽烟花', cat: 'boom',  col: '#f472b6', rgb: [244, 114, 182], glow: true,  tip: '发射升空后在夜空炸开七彩星雨，点燃下方易燃物！' },
+
+        { id: E.PLANT,     name: '荧光植物', cat: 'life',  col: '#22c55e', rgb: [42, 198, 92],   glow: false, tip: '吸收清水疯狂向上分枝生长成奇幻森林！' },
+        { id: E.SLIME,     name: '跳跳史莱姆',cat:'life',  col: '#2dd4bf', rgb: [45, 224, 198],  glow: true,  tip: '会自主四处蹦跳、吃掉植物分裂繁衍的发光小生命！' },
+        { id: E.VIRUS,     name: '暗影病毒', cat: 'life',  col: '#c084fc', rgb: [186, 85, 255],  glow: true,  tip: '疯狂感染吞噬一切物质，必须用烈焰或强酸彻底净化！' },
+
+        { id: E.SPARK,     name: '高压闪电', cat: 'god',   col: '#fde047', rgb: [255, 244, 110], glow: true,  tip: '沿钢铁与水面高速传导，劈穿沙子成玻璃，引爆核能与C4！' },
+        { id: E.CLONER,    name: '无限克隆源',cat:'god',   col: '#e879f9', rgb: [232, 121, 249], glow: true,  tip: '神器！碰到什么元素就无限喷涌什么元素！造瀑布/无限烟花必选！' },
+        { id: E.BLACKHOLE, name: '吞噬黑洞', cat: 'god',   col: '#818cf8', rgb: [120, 90, 255],  glow: true,  tip: '扭曲引力的宇宙奇点！疯狂吸附撕裂周围一切物质并吞噬发光！' },
+        { id: E.VORTEX,    name: '飓风龙卷', cat: 'god',   col: '#93c5fd', rgb: [147, 197, 253], glow: true,  tip: '按住拖动即可刮起毁天灭地的龙卷风，把万物卷上高空！' },
+        { id: E.EMPTY,     name: '虚空橡皮', cat: 'god',   col: '#475569', rgb: [71, 85, 105],   glow: false, tip: '抹除任意元素（提示：任何时候按住鼠标右键也可直接擦除）。' }
+      ];
+
+      const EL_BY_ID = {};
+      ELEMENTS.forEach(e => { EL_BY_ID[e.id] = e; });
+      EL_BY_ID[E.STEAM] = { id: E.STEAM, name: '滚烫蒸汽', rgb: [215, 232, 248], glow: false };
+      EL_BY_ID[E.SMOKE] = { id: E.SMOKE, name: '浓烟',     rgb: [88, 94, 108],   glow: false };
+
+      // ================= 物理网格内存数组 =================
+      const grid      = new Uint8Array(SIZE);
+      const life      = new Uint8Array(SIZE);
+      const colorVar  = new Int8Array(SIZE);
+      const cloneMem  = new Uint8Array(SIZE);
+      const updated   = new Uint8Array(SIZE);
+
+      // 物理抛射火花/碎片/冲击波系统（让爆炸爽度翻倍！）
+      const MAX_SPARKS = 2400;
+      const sparks = [];
+      const shockwaves = []; // { x, y, r, maxR, col, alpha }
+
+      // 背景深空星空预生成
+      const bgBuf32 = new Uint32Array(SIZE);
+      for (let y = 0; y < H; y++) {
+        const t = y / H;
+        const br = Math.floor(6 + t * 8);
+        const bg = Math.floor(10 + t * 12);
+        const bb = Math.floor(20 + t * 22);
+        for (let x = 0; x < W; x++) {
+          let r = br, g = bg, b = bb;
+          if (Math.random() < 0.0028) {
+            const st = 75 + Math.floor(Math.random() * 140);
+            r = Math.min(255, br + st);
+            g = Math.min(255, bg + st);
+            b = Math.min(255, bb + Math.floor(st * 1.15));
+          }
+          bgBuf32[y * W + x] = packABGR(r, g, b, 255);
+        }
+      }
+
+      // ================= 纯代码物理音效合成器（Web Audio API） =================
+      let audioCtx = null;
+      let soundOn = false;
+      let lastSoundTime = {};
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      }
+
+      function playSFX(type, intensity = 1) {
+        if (!soundOn || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const minGap = type === 'boom' ? 0.09 : (type === 'nuke' ? 0.25 : 0.06);
+        if (lastSoundTime[type] && now - lastSoundTime[type] < minGap) return;
+        lastSoundTime[type] = now;
+
+        if (type === 'boom' || type === 'nuke') {
+          const dur = type === 'nuke' ? 1.8 : 0.55;
+          // 冲击次低音
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(type === 'nuke' ? 115 : 150, now);
+          osc.frequency.exponentialRampToValueAtTime(type === 'nuke' ? 22 : 34, now + dur);
+          g.gain.setValueAtTime(Math.min(0.45, 0.24 * intensity), now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + dur + 0.05);
+
+          // 爆裂噪声
+          const len = Math.floor(audioCtx.sampleRate * (type === 'nuke' ? 1.1 : 0.3));
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+          }
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const flt = audioCtx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.value = type === 'nuke' ? 580 : 1200;
+          const ng = audioCtx.createGain();
+          ng.gain.value = type === 'nuke' ? 0.34 : 0.18;
+          src.connect(flt).connect(ng).connect(audioCtx.destination);
+          src.start(now);
+
+        } else if (type === 'zap') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(980 + Math.random() * 420, now);
+          osc.frequency.exponentialRampToValueAtTime(140, now + 0.09);
+          g.gain.setValueAtTime(0.08, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.11);
+
+        } else if (type === 'firework') {
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(520 + Math.random() * 520, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.22);
+          g.gain.setValueAtTime(0.09, now);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+          osc.connect(g).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.25);
+
+        } else if (type === 'sizzle') {
+          const len = Math.floor(audioCtx.sampleRate * 0.08);
+          const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          const hp = audioCtx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 2600;
+          const g = audioCtx.createGain();
+          g.gain.value = 0.05;
+          src.connect(hp).connect(g).connect(audioCtx.destination);
+          src.start(now);
+        }
+      }
+
+      // ================= 网格基础工具 =================
+      function inBounds(x, y) {
+        return x >= 0 && x < W && y >= 0 && y < H;
+      }
+
+      function setCell(x, y, type, lf = 0) {
+        if (x < 0 || x >= W || y < 0 || y >= H) return;
+        const idx = y * W + x;
+        grid[idx] = type;
+        life[idx] = lf || defaultLife(type);
+        colorVar[idx] = Math.floor((Math.random() - 0.5) * 34);
+        cloneMem[idx] = 0;
+        updated[idx] = frameParity;
+      }
+
+      function defaultLife(type) {
+        switch (type) {
+          case E.FIRE:     return 18 + Math.floor(Math.random() * 26);
+          case E.SMOKE:    return 45 + Math.floor(Math.random() * 50);
+          case E.STEAM:    return 65 + Math.floor(Math.random() * 70);
+          case E.SPARK:    return 6 + Math.floor(Math.random() * 8);
+          case E.FIREWORK: return 26 + Math.floor(Math.random() * 34);
+          case E.LN2:      return 160 + Math.floor(Math.random() * 80);
+          case E.URANIUM:  return 20; // 温度槽：超过 100 临界爆炸！
+          case E.SLIME:    return 120;
+          default:         return 0;
+        }
+      }
+
+      function swapCells(i1, i2) {
+        const t = grid[i1]; grid[i1] = grid[i2]; grid[i2] = t;
+        const l = life[i1]; life[i1] = life[i2]; life[i2] = l;
+        const c = colorVar[i1]; colorVar[i1] = colorVar[i2]; colorVar[i2] = c;
+        const m = cloneMem[i1]; cloneMem[i1] = cloneMem[i2]; cloneMem[i2] = m;
+        updated[i1] = frameParity;
+        updated[i2] = frameParity;
+      }
+
+      function isGasOrEmpty(t) {
+        return t === E.EMPTY || t === E.FIRE || t === E.STEAM || t === E.SMOKE || t === E.SPARK;
+      }
+
+      function isLiquid(t) {
+        return t === E.WATER || t === E.OIL || t === E.LAVA || t === E.ACID || t === E.LN2;
+      }
+
+      function isFlammable(t) {
+        return t === E.WOOD || t === E.OIL || t === E.PLANT || t === E.GUNPOWDER || t === E.C4 || t === E.FIREWORK || t === E.VIRUS;
+      }
+
+      function addSpark(x, y, vx, vy, r, g, b, ttl, payload = 0) {
+        if (sparks.length >= MAX_SPARKS) return;
+        sparks.push({ x, y, vx, vy, r, g, b, ttl, maxTtl: ttl, payload });
+      }
+
+      // 超级震撼的物理爆炸引擎（支持普通爆、C4爆、链式核爆、七彩烟花爆）
+      let shakeIntensity = 0;
+
+      function explode(cx, cy, radius, powerType = 'boom') {
+        const isNuke = powerType === 'nuke';
+        const isFirework = powerType === 'firework';
+
+        if (!isFirework) {
+          shakeIntensity = Math.min(18, shakeIntensity + (isNuke ? 16 : radius * 0.52));
+          playSFX(isNuke ? 'nuke' : 'boom', radius / 12);
+        } else {
+          playSFX('firework', 1);
+        }
+
+        const waveCol = isNuke ? '#86efac' : (isFirework ? `hsl(${Math.floor(Math.random()*360)}, 95%, 68%)` : '#fb923c');
+        shockwaves.push({
+          x: cx, y: cy, r: 2, maxR: radius * (isNuke ? 2.8 : 2.1),
+          col: waveCol, alpha: 0.95
+        });
+
+        if (isFirework) {
+          const hue = Math.random() * 360;
+          const cnt = 42 + Math.floor(Math.random() * 28);
+          for (let i = 0; i < cnt; i++) {
+            const ang = (i / cnt) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+            const spd = 1.6 + Math.random() * 3.8;
+            const rgb = hslToRgb((hue + (Math.random() - 0.5) * 50 + 360) % 360, 0.96, 0.65);
+            addSpark(cx, cy, Math.cos(ang) * spd, Math.sin(ang) * spd - 0.5, rgb[0], rgb[1], rgb[2], 32 + Math.random() * 26, Math.random() < 0.2 ? E.FIRE : 0);
+          }
+          return;
+        }
+
+        const r2 = radius * radius;
+        const minX = Math.max(0, Math.floor(cx - radius));
+        const maxX = Math.min(W - 1, Math.ceil(cx + radius));
+        const minY = Math.max(0, Math.floor(cy - radius));
+        const maxY = Math.min(H - 1, Math.ceil(cy + radius));
+
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            const dx = x - cx;
+            const dy = y - cy;
+            const d2 = dx * dx + dy * dy;
+            if (d2 > r2) continue;
+
+            const idx = y * W + x;
+            const t = grid[idx];
+            if (t === E.BLACKHOLE || t === E.CLONER) continue;
+
+            const dist = Math.sqrt(d2) || 1;
+            const norm = 1 - dist / radius;
+
+            // 外层岩石/金属有一定抗爆性（核爆除外）
+            if (!isNuke && (t === E.STONE || t === E.METAL) && norm < 0.45 && Math.random() < 0.7) {
+              continue;
+            }
+
+            // 引爆范围内的连锁炸药与核燃料！
+            if (t === E.C4 || t === E.GUNPOWDER) {
+              grid[idx] = E.FIRE;
+              life[idx] = 35;
+              if (Math.random() < 0.16) {
+                pendingExplosions.push({ x, y, r: t === E.C4 ? 17 : 10, type: 'boom' });
+              }
+              continue;
+            }
+            if (t === E.URANIUM) {
+              grid[idx] = E.FIRE;
+              life[idx] = 45;
+              if (Math.random() < 0.22) {
+                pendingExplosions.push({ x, y, r: 28, type: 'nuke' });
+              }
+              continue;
+            }
+
+            // 把原有物质炸飞成真实物理抛射碎块！
+            if (t !== E.EMPTY && t !== E.FIRE && t !== E.SMOKE && Math.random() < (isNuke ? 0.26 : 0.22)) {
+              const spd = (2.2 + Math.random() * 4.5) * (0.4 + norm) * (isNuke ? 1.4 : 1.0);
+              const info = EL_BY_ID[t] || EL_BY_ID[E.FIRE];
+              const payload = (t === E.SAND || t === E.LAVA || t === E.WATER || t === E.OIL) ? t : (Math.random() < 0.45 ? E.FIRE : 0);
+              addSpark(x, y, (dx / dist) * spd, (dy / dist) * spd - 1.5, info.rgb[0], info.rgb[1], info.rgb[2], 24 + Math.random() * 28, payload);
+            }
+
+            // 核爆中心留下熔融岩浆与辐射烈焰
+            if (isNuke) {
+              const rnd = Math.random();
+              if (norm > 0.55) {
+                setCell(x, y, rnd < 0.35 ? E.LAVA : E.FIRE, 42 + Math.floor(Math.random() * 35));
+              } else if (rnd < 0.65) {
+                setCell(x, y, E.FIRE, 30 + Math.floor(Math.random() * 25));
+              } else {
+                setCell(x, y, E.SMOKE, 75);
+              }
+            } else {
+              if (Math.random() < 0.72 * norm + 0.15) {
+                setCell(x, y, Math.random() < 0.75 ? E.FIRE : E.SMOKE, 20 + Math.floor(Math.random() * 25));
+              } else {
+                setCell(x, y, E.EMPTY, 0);
+              }
+            }
+          }
+        }
+
+        // 核爆额外喷射绿色辐射等离子蘑菇云火球
+        if (isNuke) {
+          for (let i = 0; i < 65; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.5 + Math.random() * 5.8;
+            addSpark(cx, cy, Math.cos(ang) * spd, Math.sin(ang) * spd - 2.2, 120, 255, 145, 40 + Math.random() * 35, Math.random() < 0.25 ? E.FIRE : 0);
+          }
+        }
+      }
+
+      function hslToRgb(h, s, l) {
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+        const m = l - c / 2;
+        let r = 0, g = 0, b = 0;
+        if (h < 60) { r = c; g = x; }
+        else if (h < 120) { r = x; g = c; }
+        else if (h < 180) { g = c; b = x; }
+        else if (h < 240) { g = x; b = c; }
+        else if (h < 300) { r = x; b = c; }
+        else { r = c; b = x; }
+        return [Math.round((r + m) * 255), Math.round((g + m) * 255), Math.round((b + m) * 255)];
+      }
+
+      // ================= 核心物理与化学元胞步进引擎 =================
+      let frameCount = 0;
+      let frameParity = 1;
+      let gravityMode = 0; // 0: 正常向下, 1: 零重力太空, 2: 反重力向上
+      let paused = false;
+      let pendingExplosions = [];
+      let blackholes = [];
+      let activeCellCount = 0;
+
+      function stepSimulation() {
+        frameCount++;
+        frameParity = (frameParity === 1) ? 2 : 1;
+        pendingExplosions.length = 0;
+        blackholes.length = 0;
+        activeCellCount = 0;
+
+        const gDir = gravityMode === 0 ? 1 : (gravityMode === 2 ? -1 : 0);
+        const yStart = gDir >= 0 ? H - 1 : 0;
+        const yEnd   = gDir >= 0 ? -1 : H;
+        const yStep  = gDir >= 0 ? -1 : 1;
+        const leftToRight = (frameCount & 1) === 0;
+
+        // 预先收集黑洞奇点位置
+        for (let y = 0; y < H; y++) {
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            const t = grid[row + x];
+            if (t !== E.EMPTY) activeCellCount++;
+            if (t === E.BLACKHOLE && blackholes.length < 24) {
+              blackholes.push(x, y);
+            }
+          }
+        }
+
+        // 黑洞引力漩涡吞噬（真实向心吸附 + 旋转吸积！）
+        for (let b = 0; b < blackholes.length; b += 2) {
+          const bx = blackholes[b];
+          const by = blackholes[b + 1];
+          const pullR = 26;
+          for (let k = 0; k < 140; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 2 + Math.random() * pullR;
+            const sx = Math.round(bx + Math.cos(ang) * dist);
+            const sy = Math.round(by + Math.sin(ang) * dist);
+            if (!inBounds(sx, sy)) continue;
+            const si = sy * W + sx;
+            const st = grid[si];
+            if (st === E.EMPTY || st === E.BLACKHOLE || st === E.CLONER) continue;
+            if (dist < 3.4) {
+              // 被视界吞噬，喷出耀眼吸积微光
+              const info = EL_BY_ID[st] || EL_BY_ID[E.FIRE];
+              if (Math.random() < 0.35) {
+                addSpark(sx, sy, -Math.sin(ang) * 1.4, Math.cos(ang) * 1.4, Math.min(255, info.rgb[0] + 90), Math.min(255, info.rgb[1] + 60), 255, 14, 0);
+              }
+              grid[si] = E.EMPTY;
+              continue;
+            }
+            // 向黑洞中心带螺旋切向偏移拉近一步
+            const tx = Math.round(sx + (bx - sx) / dist * 1.4 - (by - sy) / dist * 0.9);
+            const ty = Math.round(sy + (by - sy) / dist * 1.4 + (bx - sx) / dist * 0.9);
+            if (inBounds(tx, ty)) {
+              const ti = ty * W + tx;
+              if (grid[ti] === E.EMPTY) {
+                swapCells(si, ti);
+              }
+            }
+          }
+        }
+
+        // 主元胞物理遍历
+        for (let y = yStart; y !== yEnd; y += yStep) {
+          const row = y * W;
+          for (let xi = 0; xi < W; xi++) {
+            const x = leftToRight ? xi : (W - 1 - xi);
+            const idx = row + x;
+            const t = grid[idx];
+            if (t === E.EMPTY || t === E.STONE || t === E.GLASS || t === E.BLACKHOLE || updated[idx] === frameParity) {
+              continue;
+            }
+
+            // 1) 沙子 / 黑火药：经典颗粒堆叠 + 下沉入水
+            if (t === E.SAND || t === E.GUNPOWDER) {
+              if (gDir === 0) {
+                // 零重力太空悬浮微漂
+                if (Math.random() < 0.15) {
+                  const nx = x + (Math.random() < 0.5 ? -1 : 1);
+                  const ny = y + (Math.random() < 0.5 ? -1 : 1);
+                  if (inBounds(nx, ny) && grid[ny * W + nx] === E.EMPTY) swapCells(idx, ny * W + nx);
+                }
+                continue;
+              }
+              const ny = y + gDir;
+              if (inBounds(x, ny)) {
+                const below = ny * W + x;
+                const bt = grid[below];
+                if (isGasOrEmpty(bt) || (isLiquid(bt) && Math.random() < 0.75)) {
+                  swapCells(idx, below);
+                  continue;
+                }
+                const dir = Math.random() < 0.5 ? -1 : 1;
+                const d1x = x + dir;
+                const d2x = x - dir;
+                if (inBounds(d1x, ny) && (isGasOrEmpty(grid[ny * W + d1x]) || isLiquid(grid[ny * W + d1x]))) {
+                  swapCells(idx, ny * W + d1x);
+                } else if (inBounds(d2x, ny) && (isGasOrEmpty(grid[ny * W + d2x]) || isLiquid(grid[ny * W + d2x]))) {
+                  swapCells(idx, ny * W + d2x);
+                }
+              }
+              continue;
+            }
+
+            // 2) 流体家族：清水、石油、岩浆、强酸、液氮
+            if (isLiquid(t)) {
+              // 液氮自然沸腾冒寒雾并冰封邻居
+              if (t === E.LN2) {
+                if (life[idx] > 1) life[idx]--;
+                else { setCell(x, y, E.STEAM, 30); continue; }
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (inBounds(nx, ny)) {
+                  const ni = ny * W + nx;
+                  const nt = grid[ni];
+                  if (nt === E.WATER) { setCell(nx, ny, E.ICE); playSFX('sizzle'); }
+                  else if (nt === E.LAVA) { setCell(nx, ny, E.STONE); setCell(x, y, E.STEAM, 40); continue; }
+                  else if (nt === E.FIRE) { setCell(nx, ny, E.EMPTY); }
+                  else if (nt === E.URANIUM && life[ni] > 5) { life[ni] = Math.max(0, life[ni] - 12); }
+                }
+              }
+
+              // 岩浆热力学交互
+              if (t === E.LAVA) {
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (inBounds(nx, ny)) {
+                  const ni = ny * W + nx;
+                  const nt = grid[ni];
+                  if (nt === E.WATER || nt === E.ICE) {
+                    setCell(x, y, E.STONE);
+                    setCell(nx, ny, E.STEAM, 70);
+                    playSFX('sizzle');
+                    continue;
+                  } else if (nt === E.SAND && Math.random() < 0.08) {
+                    setCell(nx, ny, E.GLASS);
+                  } else if (nt === E.GUNPOWDER || nt === E.C4) {
+                    pendingExplosions.push({ x: nx, y: ny, r: nt === E.C4 ? 17 : 10, type: 'boom' });
+                  } else if (nt === E.URANIUM) {
+                    life[ni] = Math.min(255, life[ni] + 22);
+                  } else if (isFlammable(nt)) {
+                    setCell(nx, ny, E.FIRE, 32);
+                  }
+                }
+                if (Math.random() < 0.025 && inBounds(x, y - 1) && grid[(y - 1) * W + x] === E.EMPTY) {
+                  setCell(x, y - 1, E.FIRE, 18);
+                }
+              }
+
+              // 强酸剧烈腐蚀交互
+              if (t === E.ACID) {
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (inBounds(nx, ny)) {
+                  const ni = ny * W + nx;
+                  const nt = grid[ni];
+                  if (nt !== E.EMPTY && nt !== E.ACID && nt !== E.GLASS && nt !== E.BLACKHOLE && nt !== E.CLONER && nt !== E.SMOKE && nt !== E.STEAM) {
+                    if (Math.random() < 0.22) {
+                      setCell(nx, ny, E.SMOKE, 35);
+                      if (Math.random() < 0.5) { setCell(x, y, E.EMPTY); playSFX('sizzle'); continue; }
+                    }
+                  }
+                }
+              }
+
+              // 清水灌溉植物与降温铀核
+              if (t === E.WATER) {
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (inBounds(nx, ny)) {
+                  const ni = ny * W + nx;
+                  const nt = grid[ni];
+                  if (nt === E.PLANT && Math.random() < 0.14) {
+                    // 吸收水分向周围分枝生长！
+                    const gx = nx + Math.floor(Math.random() * 3) - 1;
+                    const gy = ny - (Math.random() < 0.72 ? 1 : 0);
+                    if (inBounds(gx, gy) && grid[gy * W + gx] === E.EMPTY) {
+                      setCell(gx, gy, E.PLANT);
+                      setCell(x, y, E.EMPTY);
+                      continue;
+                    }
+                  } else if (nt === E.FIRE) {
+                    setCell(nx, ny, E.STEAM, 55);
+                    setCell(x, y, E.EMPTY);
+                    continue;
+                  } else if (nt === E.URANIUM && life[ni] > 10) {
+                    life[ni] = Math.max(5, life[ni] - 8);
+                    if (Math.random() < 0.04) setCell(x, y, E.STEAM, 60);
+                  }
+                }
+              }
+
+              if (gDir === 0) {
+                if (Math.random() < 0.35) {
+                  const nx = x + (Math.random() < 0.5 ? -1 : 1);
+                  const ny = y + (Math.random() < 0.5 ? -1 : 1);
+                  if (inBounds(nx, ny) && grid[ny * W + nx] === E.EMPTY) swapCells(idx, ny * W + nx);
+                }
+                continue;
+              }
+
+              const ny = y + gDir;
+              if (inBounds(x, ny)) {
+                const below = ny * W + x;
+                const bt = grid[below];
+                // 密度分层：水比油重，岩浆比水重
+                const denser = isGasOrEmpty(bt) || (t === E.WATER && bt === E.OIL) || (t === E.LAVA && (bt === E.OIL || bt === E.ACID));
+                if (denser) {
+                  swapCells(idx, below);
+                  continue;
+                }
+              }
+
+              // 水平流动扩散（岩浆粘稠慢，水和油快）
+              const spread = (t === E.LAVA) ? 2 : 5;
+              const dir = Math.random() < 0.5 ? -1 : 1;
+              for (let s = 1; s <= spread; s++) {
+                const nx = x + dir * s;
+                if (!inBounds(nx, y)) break;
+                const ni = y * W + nx;
+                if (isGasOrEmpty(grid[ni]) || (t === E.WATER && grid[ni] === E.OIL)) {
+                  swapCells(idx, ni);
+                  break;
+                } else if (grid[ni] !== t) {
+                  break;
+                }
+              }
+              continue;
+            }
+
+            // 3) 烈焰：升腾、燃烧与引爆
+            if (t === E.FIRE) {
+              if (life[idx] <= 1) {
+                setCell(x, y, Math.random() < 0.32 ? E.SMOKE : E.EMPTY, 42);
+                continue;
+              }
+              life[idx]--;
+
+              // 检查 4 邻域点火与连锁引爆
+              const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+              for (let d = 0; d < 4; d++) {
+                const nx = x + dirs[d][0];
+                const ny = y + dirs[d][1];
+                if (!inBounds(nx, ny)) continue;
+                const ni = ny * W + nx;
+                const nt = grid[ni];
+                if (nt === E.GUNPOWDER) {
+                  pendingExplosions.push({ x: nx, y: ny, r: 10, type: 'boom' });
+                } else if (nt === E.C4) {
+                  pendingExplosions.push({ x: nx, y: ny, r: 18, type: 'boom' });
+                } else if (nt === E.URANIUM) {
+                  life[ni] = Math.min(255, life[ni] + 15);
+                } else if (nt === E.ICE && Math.random() < 0.15) {
+                  setCell(nx, ny, E.WATER);
+                } else if (nt === E.OIL && Math.random() < 0.38) {
+                  setCell(nx, ny, E.FIRE, 38);
+                } else if ((nt === E.WOOD || nt === E.PLANT || nt === E.VIRUS) && Math.random() < 0.09) {
+                  setCell(nx, ny, E.FIRE, 32);
+                } else if (nt === E.FIREWORK) {
+                  life[ni] = Math.max(life[ni], 20);
+                }
+              }
+
+              const upY = y - (gDir === 0 ? 0 : gDir);
+              const wx = x + Math.floor(Math.random() * 3) - 1;
+              if (inBounds(wx, upY) && (grid[upY * W + wx] === E.EMPTY || grid[upY * W + wx] === E.SMOKE)) {
+                swapCells(idx, upY * W + wx);
+              }
+              continue;
+            }
+
+            // 4) 蒸汽与浓烟：飘散上升
+            if (t === E.STEAM || t === E.SMOKE) {
+              if (life[idx] <= 1) {
+                // 蒸汽在高空偶尔凝结成细雨滴落！
+                setCell(x, y, (t === E.STEAM && y < 18 && Math.random() < 0.12) ? E.WATER : E.EMPTY);
+                continue;
+              }
+              life[idx]--;
+              const upY = y - (gDir === 0 ? (Math.random() < 0.5 ? 1 : -1) : gDir);
+              const wx = x + Math.floor(Math.random() * 3) - 1;
+              if (inBounds(wx, upY) && grid[upY * W + wx] === E.EMPTY) {
+                swapCells(idx, upY * W + wx);
+              } else if (inBounds(wx, y) && grid[y * W + wx] === E.EMPTY) {
+                swapCells(idx, y * W + wx);
+              }
+              continue;
+            }
+
+            // 5) 高压闪电：沿金属与水面极速传导、击穿沙子成玻璃、引爆 C4/核燃料
+            if (t === E.SPARK) {
+              if (life[idx] <= 1) { setCell(x, y, E.EMPTY); continue; }
+              life[idx]--;
+              for (let k = 0; k < 3; k++) {
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (!inBounds(nx, ny)) continue;
+                const ni = ny * W + nx;
+                const nt = grid[ni];
+                if (nt === E.METAL && life[ni] === 0) {
+                  life[ni] = 10; // 金属瞬间带电！
+                } else if (nt === E.WATER && Math.random() < 0.35) {
+                  setCell(nx, ny, E.SPARK, 7);
+                } else if (nt === E.SAND && Math.random() < 0.3) {
+                  setCell(nx, ny, E.GLASS);
+                } else if (nt === E.C4 || nt === E.GUNPOWDER) {
+                  pendingExplosions.push({ x: nx, y: ny, r: nt === E.C4 ? 19 : 11, type: 'boom' });
+                } else if (nt === E.URANIUM) {
+                  life[ni] = Math.min(255, life[ni] + 45);
+                } else if (isFlammable(nt)) {
+                  setCell(nx, ny, E.FIRE, 28);
+                }
+              }
+              const jx = x + Math.floor(Math.random() * 3) - 1;
+              const jy = y + (Math.random() < 0.7 ? 1 : 0);
+              if (inBounds(jx, jy) && grid[jy * W + jx] === E.EMPTY) swapCells(idx, jy * W + jx);
+              continue;
+            }
+
+            // 6) 导电钢铁：高速传递电流脉冲
+            if (t === E.METAL) {
+              if (life[idx] > 0) {
+                if (life[idx] >= 6) {
+                  const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
+                  for (let d = 0; d < 8; d++) {
+                    const nx = x + dirs[d][0];
+                    const ny = y + dirs[d][1];
+                    if (!inBounds(nx, ny)) continue;
+                    const ni = ny * W + nx;
+                    const nt = grid[ni];
+                    if (nt === E.METAL && life[ni] === 0) {
+                      life[ni] = 10;
+                    } else if (nt === E.C4 || nt === E.GUNPOWDER) {
+                      pendingExplosions.push({ x: nx, y: ny, r: nt === E.C4 ? 19 : 11, type: 'boom' });
+                    } else if (nt === E.URANIUM) {
+                      life[ni] = Math.min(255, life[ni] + 35);
+                    } else if (nt === E.OIL || nt === E.WOOD) {
+                      setCell(nx, ny, E.FIRE, 30);
+                    } else if (nt === E.WATER && Math.random() < 0.15) {
+                      setCell(nx, ny, E.SPARK, 6);
+                    }
+                  }
+                }
+                life[idx]--;
+              }
+              continue;
+            }
+
+            // 7) 铀核燃料：辐射自热 + 链式临界核爆！
+            if (t === E.URANIUM) {
+              // 周围聚集越多铀，自热升温越快（真实临界质量！）
+              let nearU = 0;
+              for (let dy = -1; dy <= 1; dy++) {
+                for (let dx = -1; dx <= 1; dx++) {
+                  if (dx === 0 && dy === 0) continue;
+                  const nx = x + dx, ny = y + dy;
+                  if (inBounds(nx, ny) && grid[ny * W + nx] === E.URANIUM) nearU++;
+                }
+              }
+              if (nearU >= 5 && Math.random() < 0.04) life[idx] = Math.min(255, life[idx] + 3);
+              if (Math.random() < 0.004) {
+                // 偶尔发射幽绿中子星点
+                addSpark(x, y, (Math.random() - 0.5) * 2.5, (Math.random() - 0.5) * 2.5, 90, 255, 130, 16, 0);
+              }
+              if (life[idx] >= 95) {
+                pendingExplosions.push({ x, y, r: 28, type: 'nuke' });
+                setCell(x, y, E.FIRE, 45);
+                continue;
+              }
+              // 像重金属矿石一样下落
+              if (gDir !== 0 && inBounds(x, y + gDir) && isGasOrEmpty(grid[(y + gDir) * W + x])) {
+                swapCells(idx, (y + gDir) * W + x);
+              }
+              continue;
+            }
+
+            // 8) 绚丽烟花弹：点火升空并在高空绽放七彩星雨！
+            if (t === E.FIREWORK) {
+              if (life[idx] <= 2) {
+                pendingExplosions.push({ x, y, r: 14, type: 'firework' });
+                setCell(x, y, E.EMPTY);
+                continue;
+              }
+              life[idx]--;
+              const ny = y - 1;
+              const nx = x + (Math.random() < 0.28 ? (Math.random() < 0.5 ? -1 : 1) : 0);
+              if (Math.random() < 0.55) {
+                addSpark(x, y + 1, (Math.random() - 0.5) * 0.4, 0.7, 255, 210, 120, 10, 0);
+              }
+              if (inBounds(nx, ny) && isGasOrEmpty(grid[ny * W + nx])) {
+                swapCells(idx, ny * W + nx);
+              } else {
+                // 撞到障碍提前绽放！
+                pendingExplosions.push({ x, y, r: 14, type: 'firework' });
+                setCell(x, y, E.EMPTY);
+              }
+              continue;
+            }
+
+            // 9) 无限克隆源：记录碰到的第一个非空元素并源源不断无限喷涌！
+            if (t === E.CLONER) {
+              const dirs = [[0,1],[0,-1],[1,0],[-1,0]];
+              if (cloneMem[idx] === 0) {
+                for (let d = 0; d < 4; d++) {
+                  const nx = x + dirs[d][0], ny = y + dirs[d][1];
+                  if (!inBounds(nx, ny)) continue;
+                  const nt = grid[ny * W + nx];
+                  if (nt !== E.EMPTY && nt !== E.CLONER && nt !== E.BLACKHOLE) {
+                    cloneMem[idx] = nt;
+                    break;
+                  }
+                }
+              } else if (Math.random() < 0.42) {
+                const d = dirs[Math.floor(Math.random() * 4)];
+                const nx = x + d[0], ny = y + d[1];
+                if (inBounds(nx, ny) && grid[ny * W + nx] === E.EMPTY) {
+                  setCell(nx, ny, cloneMem[idx]);
+                }
+              }
+              continue;
+            }
+
+            // 10) 跳跳史莱姆：有生命的生态小精灵，会蹦跳、吃植物繁衍！
+            if (t === E.SLIME) {
+              const nx = x + Math.floor(Math.random() * 3) - 1;
+              const ny = y + Math.floor(Math.random() * 3) - 1;
+              if (inBounds(nx, ny)) {
+                const ni = ny * W + nx;
+                if (grid[ni] === E.PLANT && Math.random() < 0.25) {
+                  setCell(nx, ny, E.SLIME); // 吃植物分裂！
+                  continue;
+                }
+              }
+              // 偶尔欢快向上跳跃
+              if (Math.random() < 0.08 && inBounds(x, y - 2) && grid[(y - 2) * W + x] === E.EMPTY) {
+                const jx = Math.max(0, Math.min(W - 1, x + (Math.random() < 0.5 ? -1 : 1)));
+                if (grid[(y - 2) * W + jx] === E.EMPTY) { swapCells(idx, (y - 2) * W + jx); continue; }
+              }
+              if (gDir !== 0 && inBounds(x, y + gDir) && (isGasOrEmpty(grid[(y + gDir) * W + x]) || grid[(y + gDir) * W + x] === E.WATER)) {
+                swapCells(idx, (y + gDir) * W + x);
+              } else if (Math.random() < 0.25) {
+                const sx = x + (Math.random() < 0.5 ? -1 : 1);
+                if (inBounds(sx, y) && grid[y * W + sx] === E.EMPTY) swapCells(idx, y * W + sx);
+              }
+              continue;
+            }
+
+            // 11) 暗影病毒：疯狂感染一切邻居
+            if (t === E.VIRUS) {
+              if (Math.random() < 0.07) {
+                const nx = x + Math.floor(Math.random() * 3) - 1;
+                const ny = y + Math.floor(Math.random() * 3) - 1;
+                if (inBounds(nx, ny)) {
+                  const nt = grid[ny * W + nx];
+                  if (nt !== E.EMPTY && nt !== E.VIRUS && nt !== E.FIRE && nt !== E.ACID && nt !== E.LAVA && nt !== E.BLACKHOLE && nt !== E.CLONER && nt !== E.GLASS) {
+                    setCell(nx, ny, E.VIRUS);
+                  }
+                }
+              }
+              continue;
+            }
+          }
+        }
+
+        // 执行本帧触发的连锁爆炸（限制单帧上限防止极端卡顿）
+        const expLimit = Math.min(pendingExplosions.length, 8);
+        for (let i = 0; i < expLimit; i++) {
+          const ex = pendingExplosions[i];
+          explode(ex.x, ex.y, ex.r, ex.type);
+        }
+
+        // 更新物理抛射火花与飞溅碎片
+        const sparkG = gravityMode === 0 ? 0.12 : (gravityMode === 2 ? -0.10 : 0.0);
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.vx *= 0.985;
+          s.vy = s.vy * 0.985 + sparkG;
+          s.x += s.vx;
+          s.y += s.vy;
+          s.ttl--;
+
+          const ix = Math.round(s.x);
+          const iy = Math.round(s.y);
+          if (s.ttl <= 0 || !inBounds(ix, iy)) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          const hitT = grid[iy * W + ix];
+          if (hitT !== E.EMPTY && hitT !== E.FIRE && hitT !== E.SMOKE && hitT !== E.STEAM) {
+            if (s.payload === E.FIRE && isFlammable(hitT)) {
+              setCell(ix, iy, E.FIRE, 28);
+            } else if (s.payload && inBounds(Math.round(s.x - s.vx), Math.round(s.y - s.vy))) {
+              const px = Math.round(s.x - s.vx);
+              const py = Math.round(s.y - s.vy);
+              if (grid[py * W + px] === E.EMPTY) setCell(px, py, s.payload);
+            }
+            sparks.splice(i, 1);
+          }
+        }
+
+        // 更新冲击波圆环
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const w = shockwaves[i];
+          w.r += (w.maxR - w.r) * 0.22 + 0.8;
+          w.alpha *= 0.84;
+          if (w.alpha < 0.04 || w.r >= w.maxR) shockwaves.splice(i, 1);
+        }
+      }
+
+      // ================= 高速渲染（像素世界 + HDR 辉光层 + 冲击波火花层） =================
+      function renderWorld() {
+        mainBuf32.set(bgBuf32);
+        glowBuf32.fill(0);
+
+        const pulse = Math.sin(frameCount * 0.16);
+
+        for (let i = 0; i < SIZE; i++) {
+          const t = grid[i];
+          if (t === E.EMPTY) continue;
+
+          const v = colorVar[i];
+          let r = 200, g = 200, b = 200, isGlow = false;
+
+          if (t === E.FIRE) {
+            const lf = life[i];
+            r = 255;
+            g = Math.min(255, 55 + lf * 5);
+            b = lf > 28 ? 165 : (lf > 18 ? 45 : 8);
+            isGlow = true;
+          } else if (t === E.LAVA) {
+            const sh = Math.sin(frameCount * 0.12 + i * 0.07) * 28;
+            r = 255;
+            g = Math.max(25, Math.min(220, 92 + v + sh));
+            b = Math.max(5, Math.min(80, 18 + sh * 0.4));
+            isGlow = true;
+          } else if (t === E.METAL) {
+            if (life[i] > 0) {
+              // 导电瞬间发出耀眼电蓝金光！
+              r = 255; g = 248; b = 155; isGlow = true;
+            } else {
+              r = 158 + v; g = 172 + v; b = 192 + v;
+            }
+          } else if (t === E.URANIUM) {
+            const heat = life[i];
+            r = Math.min(255, 65 + heat * 2);
+            g = 250;
+            b = Math.min(255, 105 + heat);
+            isGlow = true;
+          } else if (t === E.BLACKHOLE) {
+            r = 12; g = 8; b = 28;
+            // 黑洞外圈辉光由发光层绘制紫色能量晕
+            glowBuf32[i] = packABGR(150, 95, 255, 220);
+          } else if (t === E.WATER) {
+            const sh = Math.sin(frameCount * 0.09 + i * 0.05) * 14;
+            r = Math.max(0, 28 + v * 0.4);
+            g = Math.max(0, Math.min(255, 142 + v * 0.5 + sh));
+            b = Math.min(255, 245 + sh);
+          } else if (t === E.CLONER) {
+            r = Math.min(255, 220 + pulse * 30);
+            g = 110;
+            b = 250;
+            isGlow = true;
+          } else {
+            const info = EL_BY_ID[t];
+            if (info) {
+              r = Math.max(0, Math.min(255, info.rgb[0] + v));
+              g = Math.max(0, Math.min(255, info.rgb[1] + v));
+              b = Math.max(0, Math.min(255, info.rgb[2] + v));
+              isGlow = Boolean(info.glow);
+            }
+          }
+
+          const col32 = packABGR(r, g, b, 255);
+          mainBuf32[i] = col32;
+          if (isGlow) glowBuf32[i] = col32;
+        }
+
+        mainCtx.putImageData(mainImg, 0, 0);
+        glowCtx.putImageData(glowImg, 0, 0);
+
+        // FX 高清层：绘制抛射火光拖尾、爆炸冲击波、黑洞吸积环与笔刷准星
+        fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+        fxCtx.save();
+        if (shakeIntensity > 0.2) {
+          const sx = (Math.random() - 0.5) * shakeIntensity * 2;
+          const sy = (Math.random() - 0.5) * shakeIntensity * 2;
+          canvasBox.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
+          shakeIntensity *= 0.85;
+        } else {
+          canvasBox.style.transform = '';
+          shakeIntensity = 0;
+        }
+
+        // 绘制黑洞旋转吸积光晕
+        for (let b = 0; b < blackholes.length; b += 2) {
+          const bx = blackholes[b] * 2;
+          const by = blackholes[b + 1] * 2;
+          const grad = fxCtx.createRadialGradient(bx, by, 3, bx, by, 34);
+          grad.addColorStop(0, 'rgba(0,0,0,0.95)');
+          grad.addColorStop(0.28, 'rgba(139, 92, 246, 0.72)');
+          grad.addColorStop(0.6, 'rgba(56, 189, 248, 0.22)');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          fxCtx.fillStyle = grad;
+          fxCtx.beginPath();
+          fxCtx.arc(bx, by, 34, 0, Math.PI * 2);
+          fxCtx.fill();
+        }
+
+        // 绘制爆炸冲击波光环
+        for (let i = 0; i < shockwaves.length; i++) {
+          const w = shockwaves[i];
+          fxCtx.strokeStyle = w.col;
+          fxCtx.globalAlpha = w.alpha;
+          fxCtx.lineWidth = Math.max(1.5, w.alpha * 5);
+          fxCtx.beginPath();
+          fxCtx.arc(w.x * 2, w.y * 2, w.r * 2, 0, Math.PI * 2);
+          fxCtx.stroke();
+        }
+
+        // 绘制高速抛射火花拖尾
+        fxCtx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < sparks.length; i++) {
+          const s = sparks[i];
+          const a = Math.min(1, s.ttl / s.maxTtl);
+          fxCtx.strokeStyle = `rgba(${s.r},${s.g},${s.b},${a.toFixed(2)})`;
+          fxCtx.lineWidth = 2.4;
+          fxCtx.beginPath();
+          fxCtx.moveTo(s.x * 2, s.y * 2);
+          fxCtx.lineTo((s.x - s.vx * 2.2) * 2, (s.y - s.vy * 2.2) * 2);
+          fxCtx.stroke();
+        }
+        fxCtx.globalCompositeOperation = 'source-over';
+        fxCtx.globalAlpha = 1;
+
+        // 鼠标画笔准星
+        if (pointer.inside) {
+          fxCtx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+          fxCtx.lineWidth = 1.4;
+          fxCtx.beginPath();
+          fxCtx.arc(pointer.x * 2, pointer.y * 2, brushRadius * 2, 0, Math.PI * 2);
+          fxCtx.stroke();
+        }
+        fxCtx.restore();
+      }
+
+      // ================= 笔刷绘制与飓风工具 =================
+      let selectedElement = E.SAND;
+      let brushRadius = 5;
+
+      function applyBrush(cx, cy, elementId) {
+        if (elementId === E.VORTEX) {
+          // 飓风龙卷风：把周围一切粒子强力甩飞！
+          const r = brushRadius * 3.2;
+          for (let k = 0; k < 120; k++) {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = Math.random() * r;
+            const sx = Math.round(cx + Math.cos(ang) * dist);
+            const sy = Math.round(cy + Math.sin(ang) * dist);
+            if (!inBounds(sx, sy)) continue;
+            const si = sy * W + sx;
+            const st = grid[si];
+            if (st !== E.EMPTY && st !== E.STONE && st !== E.METAL && st !== E.BLACKHOLE && st !== E.CLONER) {
+              const info = EL_BY_ID[st] || EL_BY_ID[E.SAND];
+              addSpark(sx, sy, -Math.sin(ang) * 3.8 + (Math.random() - 0.5), Math.cos(ang) * 3.8 - 2.2, info.rgb[0], info.rgb[1], info.rgb[2], 32, st);
+              grid[si] = E.EMPTY;
+            }
+          }
+          shockwaves.push({ x: cx, y: cy, r: 3, maxR: r * 0.9, col: '#93c5fd', alpha: 0.45 });
+          return;
+        }
+
+        const r2 = brushRadius * brushRadius;
+        const sparse = (elementId === E.SAND || elementId === E.WATER || elementId === E.OIL || elementId === E.GUNPOWDER || elementId === E.FIRE || elementId === E.SPARK || elementId === E.FIREWORK || elementId === E.SLIME || elementId === E.LN2);
+
+        if (elementId === E.SPARK) playSFX('zap');
+
+        for (let dy = -brushRadius; dy <= brushRadius; dy++) {
+          for (let dx = -brushRadius; dx <= brushRadius; dx++) {
+            if (dx * dx + dy * dy > r2) continue;
+            const x = Math.round(cx + dx);
+            const y = Math.round(cy + dy);
+            if (!inBounds(x, y)) continue;
+            if (sparse && Math.random() > (elementId === E.FIREWORK ? 0.08 : 0.45)) continue;
+            if (elementId === E.EMPTY || grid[y * W + x] === E.EMPTY || elementId === E.FIRE || elementId === E.SPARK || elementId === E.BLACKHOLE || elementId === E.STONE || elementId === E.METAL || elementId === E.GLASS) {
+              setCell(x, y, elementId);
+            }
+          }
+        }
+      }
+
+      function paintLine(x0, y0, x1, y1, elementId) {
+        const dist = Math.hypot(x1 - x0, y1 - y0);
+        const steps = Math.max(1, Math.ceil(dist / Math.max(1, brushRadius * 0.45)));
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          applyBrush(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, elementId);
+        }
+      }
+
+      // ================= 5 大一键神迹预设场景（开局即巅峰！） =================
+      function clearWorld() {
+        grid.fill(E.EMPTY);
+        life.fill(0);
+        cloneMem.fill(0);
+        sparks.length = 0;
+        shockwaves.length = 0;
+      }
+
+      function fillRect(x0, y0, x1, y1, type) {
+        for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++) {
+          for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+            setCell(x, y, type);
+          }
+        }
+      }
+
+      function fillCircle(cx, cy, r, type) {
+        for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, Math.ceil(cy + r)); y++) {
+          for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) {
+            if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) setCell(x, y, type);
+          }
+        }
+      }
+
+      function loadScene(name) {
+        clearWorld();
+
+        if (name === 'volcano') {
+          // 🌋 熔岩火山 + 荧光森林湖泊 + 石油海湾
+          // 底部花岗岩基岩
+          fillRect(0, H - 14, W - 1, H - 1, E.STONE);
+          // 左侧巨型活火山锥
+          for (let y = 58; y < H - 14; y++) {
+            const halfW = Math.floor((y - 52) * 0.62);
+            for (let x = 62 - halfW; x <= 62 + halfW; x++) {
+              if (Math.abs(x - 62) < 5) continue; // 火山口岩浆井
+              if (inBounds(x, y)) setCell(x, y, E.STONE);
+            }
+          }
+          // 火山底部的无限岩浆克隆源（持续喷发！）
+          fillRect(59, H - 18, 65, H - 16, E.CLONER);
+          fillRect(59, H - 22, 65, H - 19, E.LAVA);
+          // 中央湖泊与翠绿森林岛
+          fillRect(118, H - 32, 210, H - 15, E.WATER);
+          fillCircle(164, H - 26, 22, E.SAND);
+          fillRect(148, H - 48, 180, H - 45, E.PLANT);
+          for (let x = 150; x <= 178; x += 6) {
+            fillRect(x, H - 64, x + 1, H - 46, E.WOOD);
+            fillCircle(x, H - 68, 7, E.PLANT);
+          }
+          // 森林里放几只欢快的跳跳史莱姆
+          for (let i = 0; i < 10; i++) setCell(152 + i * 3, H - 78, E.SLIME);
+          // 右侧海上石油平台与炸药桶
+          fillRect(216, H - 30, 315, H - 15, E.WATER);
+          fillRect(220, H - 36, 310, H - 31, E.OIL);
+          fillRect(250, H - 60, 290, H - 56, E.METAL);
+          fillRect(256, H - 55, 258, H - 15, E.METAL);
+          fillRect(284, H - 55, 286, H - 15, E.METAL);
+          fillRect(258, H - 72, 282, H - 61, E.C4);
+          showToast('🌋 火山海岛已生成！试试往火山口丢液氮，或用闪电劈右边石油平台！');
+
+        } else if (name === 'factory') {
+          // ⚡ 高压闪电链式爆破工厂（一劈就引发 10 秒史诗连环爆破！）
+          fillRect(0, H - 10, W - 1, H - 1, E.STONE);
+          // 顶部悬空导电钢总母线
+          fillRect(24, 34, 296, 36, E.METAL);
+          // 5 条垂落高压支线直插 C4 反应塔与火药油库
+          const cols = [45, 105, 160, 215, 275];
+          cols.forEach((cx, idx) => {
+            fillRect(cx, 37, cx + 1, 95, E.METAL);
+            // 悬空火药沙漏箱
+            fillRect(cx - 18, 92, cx + 18, 95, E.WOOD);
+            fillRect(cx - 14, 78, cx + 14, 91, E.GUNPOWDER);
+            // 底部巨型 C4 + 石油库 + 烟花架
+            fillRect(cx - 16, H - 34, cx + 16, H - 11, idx === 2 ? E.URANIUM : E.C4);
+            fillRect(cx - 24, H - 16, cx - 18, H - 11, E.OIL);
+            fillRect(cx + 18, H - 16, cx + 24, H - 11, E.OIL);
+          });
+          // 地面铺满沙山与木桥，等待炸飞漫天！
+          fillRect(10, H - 46, 310, H - 43, E.WOOD);
+          fillRect(18, H - 56, 302, H - 47, E.SAND);
+          // 顶部避雷引爆点提示：直接自动放一道高压闪电在左端边缘？不，留给玩家爽点！
+          selectedElement = E.SPARK;
+          refreshPaletteUI();
+          showToast('⚡ 已为你切好【高压闪电】！随便点一下顶部银色钢线，引爆全场链式大爆炸！');
+
+        } else if (name === 'reactor') {
+          // ☢️ 核能反应堆临界实验
+          fillRect(0, H - 10, W - 1, H - 1, E.STONE);
+          // 钢铁 + 水晶玻璃反应堆安全壳
+          fillRect(110, 56, 210, 62, E.METAL);
+          fillRect(110, 148, 210, 156, E.METAL);
+          fillRect(110, 62, 117, 148, E.GLASS);
+          fillRect(203, 62, 210, 148, E.GLASS);
+          // 反应堆核心高浓铀棒
+          fillRect(136, 94, 184, 145, E.URANIUM);
+          // 顶部循环冷却水池（靠一块木板闸门控制！）
+          fillRect(130, 22, 190, 52, E.WATER);
+          fillRect(150, 56, 170, 62, E.WOOD);
+          // 外部双侧 C4 安全应急爆破环
+          fillRect(92, 95, 108, 145, E.C4);
+          fillRect(212, 95, 228, 145, E.C4);
+          selectedElement = E.SPARK;
+          refreshPaletteUI();
+          showToast('☢️ 核反应堆已上线！用【闪电】或【岩浆】注入堆芯，见证链式超级核爆！');
+
+        } else if (name === 'blackhole') {
+          // 🕳️ 黑洞吞噬星河（四象限无限克隆喷泉环绕中心奇点！）
+          fillCircle(W / 2, H / 2, 4, E.BLACKHOLE);
+          // 四角喷洒岩浆、清水、流沙、绚丽烟花
+          const sources = [
+            { x: 58,  y: 42,  el: E.LAVA },
+            { x: 262, y: 42,  el: E.WATER },
+            { x: 58,  y: 138, el: E.SAND },
+            { x: 262, y: 138, el: E.LN2 }
+          ];
+          sources.forEach(s => {
+            fillRect(s.x - 2, s.y - 2, s.x + 2, s.y + 2, E.CLONER);
+            setCell(s.x, s.y + 3, s.el);
+            setCell(s.x + 3, s.y, s.el);
+          });
+          gravityMode = 1; // 切入太空零重力！
+          updateGravityBtn();
+          showToast('🕳️ 已进入太空零重力！黑洞正在撕裂四象限星河，你可以再丢几颗烟花或铀进去！');
+
+        } else if (name === 'fireworks') {
+          // 🎆 赛博夜空无限烟花城
+          fillRect(0, H - 14, W - 1, H - 1, E.WATER);
+          fillRect(0, H - 4, W - 1, H - 1, E.STONE);
+          // 五座摩天大楼剪影 + 屋顶烟花克隆炮台
+          const towers = [
+            { x: 35, w: 28, h: 48 },
+            { x: 88, w: 34, h: 66 },
+            { x: 146, w: 36, h: 78 },
+            { x: 206, w: 30, h: 58 },
+            { x: 260, w: 28, h: 44 }
+          ];
+          towers.forEach(tw => {
+            const topY = H - 14 - tw.h;
+            fillRect(tw.x, topY, tw.x + tw.w, H - 15, E.METAL);
+            // 发光玻璃窗
+            for (let wy = topY + 6; wy < H - 22; wy += 8) {
+              for (let wx = tw.x + 4; wx < tw.x + tw.w - 4; wx += 6) {
+                setCell(wx, wy, E.GLASS);
+              }
+            }
+            // 屋顶自动烟花发射器
+            const cx = tw.x + Math.floor(tw.w / 2);
+            setCell(cx, topY - 2, E.CLONER);
+            setCell(cx, topY - 3, E.FIREWORK);
+          });
+          showToast('🎆 赛博无限烟花城已点亮！也可以随时往大楼上扔一颗流星或 C4！');
+        }
+      }
+
+      // ================= 陨石天降大招 =================
+      function spawnMeteor() {
+        const sx = 40 + Math.random() * (W - 80);
+        const vx = (Math.random() - 0.5) * 3.2;
+        playSFX('boom', 1.2);
+        for (let i = 0; i < 40; i++) {
+          addSpark(sx + (Math.random() - 0.5) * 8, 4 + Math.random() * 6, vx + (Math.random() - 0.5) * 1.4, 3.8 + Math.random() * 2.2, 255, 145 + Math.random() * 80, 35, 36, Math.random() < 0.45 ? E.LAVA : E.FIRE);
+        }
+        // 在陨石落点延迟引爆巨型陨石坑
+        setTimeout(() => {
+          const hitX = Math.max(20, Math.min(W - 20, sx + vx * 24));
+          let hitY = H - 20;
+          for (let y = 20; y < H - 5; y++) {
+            if (grid[y * W + Math.round(hitX)] !== E.EMPTY) { hitY = y; break; }
+          }
+          explode(hitX, hitY, 22, 'boom');
+          fillCircle(hitX, hitY, 6, E.LAVA);
+        }, 360);
+      }
+
+      // ================= UI 构建与交互绑定 =================
+      const gridEl = document.getElementById('elements-grid');
+      const tipEl = document.getElementById('el-tip');
+      const probeEl = document.getElementById('probe-chip');
+      const toastEl = document.getElementById('toast');
+      let currentCat = 'all';
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+      }
+
+      function refreshPaletteUI() {
+        gridEl.innerHTML = '';
+        const list = currentCat === 'all' ? ELEMENTS : ELEMENTS.filter(e => e.cat === currentCat);
+        list.forEach(el => {
+          const btn = document.createElement('button');
+          btn.className = 'el-btn' + (el.id === selectedElement ? ' active' : '');
+          btn.style.setProperty('--el-col', el.col);
+          btn.innerHTML = `<span class="el-swatch"></span><span>${el.name}</span>`;
+          btn.addEventListener('click', () => {
+            selectedElement = el.id;
+            refreshPaletteUI();
+          });
+          gridEl.appendChild(btn);
+        });
+        const cur = EL_BY_ID[selectedElement];
+        if (cur) tipEl.textContent = `✨ ${cur.name}：${cur.tip}`;
+      }
+
+      document.getElementById('cat-tabs').addEventListener('click', e => {
+        const btn = e.target.closest('.cat-tab');
+        if (!btn) return;
+        currentCat = btn.dataset.cat;
+        document.querySelectorAll('.cat-tab').forEach(b => b.classList.toggle('active', b === btn));
+        refreshPaletteUI();
+      });
+
+      document.getElementById('preset-bar').addEventListener('click', e => {
+        const btn = e.target.closest('[data-scene]');
+        if (!btn) return;
+        if (gravityMode !== 0 && btn.dataset.scene !== 'blackhole') {
+          gravityMode = 0;
+          updateGravityBtn();
+        }
+        loadScene(btn.dataset.scene);
+      });
+
+      const brushSlider = document.getElementById('brush-slider');
+      const brushVal = document.getElementById('brush-val');
+      brushSlider.addEventListener('input', () => {
+        brushRadius = Number(brushSlider.value);
+        brushVal.textContent = brushRadius;
+      });
+
+      const btnGravity = document.getElementById('btn-gravity');
+      function updateGravityBtn() {
+        const labels = ['🌍 正常重力', '🪐 太空失重', '🙃 反重力'];
+        btnGravity.textContent = labels[gravityMode];
+        btnGravity.classList.toggle('active', gravityMode !== 0);
+      }
+      btnGravity.addEventListener('click', () => {
+        gravityMode = (gravityMode + 1) % 3;
+        updateGravityBtn();
+      });
+
+      const btnPause = document.getElementById('btn-pause');
+      function togglePause() {
+        paused = !paused;
+        btnPause.textContent = paused ? '▶ 继续演进' : '⏸ 暂停';
+        btnPause.classList.toggle('active', paused);
+        if (paused) showToast('⏸ 已进入子弹时间！现在可以精心布置陷阱再按空格一键引爆！');
+      }
+      btnPause.addEventListener('click', togglePause);
+
+      document.getElementById('btn-meteor').addEventListener('click', spawnMeteor);
+
+      const btnSound = document.getElementById('btn-sound');
+      btnSound.addEventListener('click', () => {
+        ensureAudio();
+        soundOn = !soundOn;
+        btnSound.textContent = soundOn ? '🔊 音效开启' : '🔇 音效';
+        btnSound.classList.toggle('active', soundOn);
+      });
+
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        clearWorld();
+        showToast('🗑 世界已清空，开始你的自由创世吧！');
+      });
+
+      document.getElementById('btn-share').addEventListener('click', async () => {
+        const url = window.location.href;
+        try {
+          await navigator.clipboard.writeText(url);
+          showToast('🔗 游戏链接已复制，快发给朋友一起炸反应堆！');
+        } catch {
+          showToast('请直接复制浏览器地址栏链接发给好友');
+        }
+      });
+
+      // 鼠标与触屏绘制事件
+      const pointer = { down: false, button: 0, x: 0, y: 0, prevX: 0, prevY: 0, inside: false };
+
+      function getGridCoord(e) {
+        const rect = mainCanvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * W;
+        const y = ((e.clientY - rect.top) / rect.height) * H;
+        return { x: Math.max(0, Math.min(W - 1, x)), y: Math.max(0, Math.min(H - 1, y)) };
+      }
+
+      mainCanvas.addEventListener('contextmenu', e => e.preventDefault());
+      mainCanvas.addEventListener('pointerdown', e => {
+        const pos = getGridCoord(e);
+        pointer.down = true;
+        pointer.button = e.button;
+        pointer.x = pointer.prevX = pos.x;
+        pointer.y = pointer.prevY = pos.y;
+        pointer.inside = true;
+        try { mainCanvas.setPointerCapture(e.pointerId); } catch {}
+        const drawEl = e.button === 2 ? E.EMPTY : selectedElement;
+        applyBrush(pos.x, pos.y, drawEl);
+      });
+
+      mainCanvas.addEventListener('pointermove', e => {
+        const pos = getGridCoord(e);
+        pointer.inside = true;
+        pointer.prevX = pointer.x;
+        pointer.prevY = pointer.y;
+        pointer.x = pos.x;
+        pointer.y = pos.y;
+
+        // 实时探测光标下的元素名称
+        const ix = Math.floor(pos.x), iy = Math.floor(pos.y);
+        if (inBounds(ix, iy)) {
+          const t = grid[iy * W + ix];
+          const info = EL_BY_ID[t];
+          probeEl.textContent = t === E.EMPTY ? '虚空 · 左键绘制 / 右键擦除' : `光标元素：${info ? info.name : '未知'}`;
+        }
+
+        if (pointer.down) {
+          const drawEl = pointer.button === 2 ? E.EMPTY : selectedElement;
+          paintLine(pointer.prevX, pointer.prevY, pointer.x, pointer.y, drawEl);
+        }
+      });
+
+      function stopDraw(e) {
+        pointer.down = false;
+        try { mainCanvas.releasePointerCapture(e.pointerId); } catch {}
+      }
+      mainCanvas.addEventListener('pointerup', stopDraw);
+      mainCanvas.addEventListener('pointercancel', stopDraw);
+      mainCanvas.addEventListener('pointerleave', () => { pointer.inside = false; });
+
+      mainCanvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        brushRadius = Math.max(1, Math.min(22, brushRadius + (e.deltaY < 0 ? 1 : -1)));
+        brushSlider.value = brushRadius;
+        brushVal.textContent = brushRadius;
+      }, { passive: false });
+
+      window.addEventListener('keydown', e => {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePause();
+        } else if (e.key === 'm' || e.key === 'M') {
+          spawnMeteor();
+        } else if (e.key === 'c' || e.key === 'C') {
+          clearWorld();
+        }
+      });
+
+      // ================= 主循环与实时帧率 =================
+      const elCells = document.getElementById('stat-cells');
+      const elSparks = document.getElementById('stat-sparks');
+      const elFps = document.getElementById('stat-fps');
+
+      let fpsFrames = 0;
+      let fpsTimer = performance.now();
+
+      function loop(now) {
+        requestAnimationFrame(loop);
+
+        // 按住鼠标持续喷涂流体/火焰/闪电/飓风
+        if (pointer.down) {
+          const drawEl = pointer.button === 2 ? E.EMPTY : selectedElement;
+          applyBrush(pointer.x, pointer.y, drawEl);
+        }
+
+        if (!paused) {
+          stepSimulation();
+        }
+        renderWorld();
+
+        fpsFrames++;
+        if (now - fpsTimer >= 400) {
+          elFps.textContent = Math.round((fpsFrames * 1000) / (now - fpsTimer));
+          elCells.textContent = activeCellCount.toLocaleString();
+          elSparks.textContent = sparks.length;
+          fpsFrames = 0;
+          fpsTimer = now;
+        }
+      }
+
+      // 初始化界面并开局自动载入超爽的《火山海岛》生态场景！
+      refreshPaletteUI();
+      loadScene('volcano');
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
